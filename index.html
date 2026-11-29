@@ -246,6 +246,11 @@
   input,textarea{font:500 15px/1.4 var(--sans);color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--stroke);border-radius:14px;padding:15px 16px;outline:none;transition:border-color .2s,box-shadow .2s;resize:vertical;letter-spacing:0;text-transform:none}
   input:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(229,22,47,.2)}
   form .btn-red{justify-content:center;padding:18px;font-size:12px;border:0;cursor:pointer}
+  form .btn-red.venom-black{background:radial-gradient(120% 140% at 50% 0%,#3a3a3e 0%,#141416 45%,#050505 100%);border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,40,70,.35),0 0 34px -2px rgba(255,30,60,.65);animation:venomGlow 2.6s ease-in-out infinite}
+  form .btn-red.venom-black:hover{box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 0 1px rgba(255,60,90,.6),0 0 60px 4px rgba(255,30,60,.8)}
+  @keyframes venomGlow{50%{box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 0 0 1px rgba(255,40,70,.5),0 0 52px 2px rgba(255,30,60,.8)}}
+  .venom-fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:90;pointer-events:none}
   .note{font-size:12px;color:var(--dim);text-align:center}
 
   footer{margin-top:clamp(80px,10vw,130px);border-top:1px solid var(--stroke);padding:32px var(--gut) 40px}
@@ -318,7 +323,7 @@
   <nav class="links" aria-label="Main">
     <a href="#projects">Projects</a><a href="#about">About</a><a href="#services">Services</a><a href="#skills">Skills</a><a href="#contact">Contact</a>
   </nav>
-  <a class="btn-red" href="#contact">Let's talk</a>
+  <a class="btn-red venom" href="#contact">Let's talk</a>
   <button class="burger" id="burger" aria-label="Open menu"><span></span></button>
 </header>
 <div class="menu" id="menu">
@@ -340,8 +345,8 @@
           <div class="role h-in d2"><span>Video editor</span><em>/</em><span>Content creator</span></div>
           <p class="tagline h-in d3">Crafting edits that stop the scroll and make brands stand out.</p>
           <div class="ctas h-in d4">
-            <a class="btn-glass" href="#projects">Explore my work</a>
-            <a class="btn-line" href="#contact">Get in touch</a>
+            <a class="btn-glass venom" href="#projects">Explore my work</a>
+            <a class="btn-line venom" href="#contact">Get in touch</a>
           </div>
         </div>
         <div class="scroll-hint h-in d4">Scroll</div>
@@ -478,7 +483,7 @@
           <label>Your name<input name="name" required autocomplete="name" placeholder="Your name"></label>
           <label>Your email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
           <label>Message & project scope<textarea name="msg" rows="5" required placeholder="Tell me about your project, timeline and budget"></textarea></label>
-          <button class="btn-red" type="submit">Send message</button>
+          <button class="btn-red venom venom-black" type="submit">Send message</button>
           <p class="note">Opens your email app with the message ready to send.</p>
         </form>
       </div>
@@ -650,31 +655,38 @@ const tiles = WORK.map((w, i) => {
   a.addEventListener('click', e => { e.preventDefault(); openLB(i); });
   grid.appendChild(a); return a;
 });
-// cards start as tiny specks at one vanishing point mid-screen, rush toward the camera, swing past and land in the grid
-const fly = tiles.map((t, i) => {
-  const r = n => { const x = Math.sin((i + 1) * 9301 + n * 49297) * 233280; return x - Math.floor(x); };
-  return { el: t, x1: 280 + r(2) * 560, y1: -90 + r(3) * 180, z1: 420 + r(4) * 520, ry: 22 + r(5) * 28, last: '' };
-});
-function flyFrame() {
+// the first videos ride a spinning 3D ring around the camera, then peel off one by one and land in the grid
+const fly = tiles.map(t => ({ el: t, last: '' }));
+const RING = 12;
+function flyFrame(now = 0) {
   if (reduce) return;
   const vh = innerHeight, vw = innerWidth, g = grid.getBoundingClientRect();
   if (g.top > vh * 1.8 || g.bottom < -vh) return;
-  grid.style.perspectiveOrigin = `${Math.round(vw / 2 - g.left)}px ${Math.round(vh * .45 - g.top)}px`;
-  for (const f of fly) {
-    if (f.el.hidden) continue;
-    const top = g.top + f.el.offsetTop;
-    const p = Math.min(1, Math.max(0, (vh * 1.15 - top) / (vh * .95)));
-    const t = 1 - (1 - p) * (1 - p);
+  const ox = vw / 2, oy = Math.max(vh * .5, g.top + vh * .3);
+  grid.style.perspectiveOrigin = `${Math.round(ox - g.left)}px ${Math.round(oy - g.top)}px`;
+  const P = Math.min(1, Math.max(0, (vh * .92 - g.top) / (vh * .95)));
+  const vis = fly.filter(f => !f.el.hidden), K = Math.min(RING, vis.length);
+  const Rr = Math.min(1150, vw * 1.25), Rz = Rr * .85;
+  const spin = (1 - P) * Math.PI * 1.7 + now * .00012 * (1 - P);
+  vis.forEach((f, k) => {
+    const el = f.el, cx = g.left + el.offsetLeft + el.offsetWidth / 2 - ox, cy = g.top + el.offsetTop + el.offsetHeight / 2 - oy;
     let tr = '', op = '';
-    if (t < 1) {
-      const side = g.left + f.el.offsetLeft + f.el.offsetWidth / 2 < vw / 2 ? -1 : 1;
-      const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t;
-      tr = `translate3d(${(b * side * f.x1).toFixed(1)}px,${(b * f.y1).toFixed(1)}px,${(a * -2600 + b * f.z1).toFixed(1)}px) rotateY(${(b * side * -f.ry).toFixed(2)}deg)`;
-      op = Math.min(1, p * 3).toFixed(3);
+    if (k < K) {
+      let L = Math.min(1, Math.max(0, (P - .45 - k * .02) / .33)); L = L * L * (3 - 2 * L);
+      if (L < 1) {
+        const th = k / K * Math.PI * 2 + spin, c = Math.cos(th), sn = Math.sin(th);
+        const X = Rr * sn, Y = -Rr * .2 * c + vh * .05, Z = Math.min(760, -Rz + Rr * c);
+        const m = 1 - L, depth = Math.min(1, Math.max(0, (760 - Z) / 380));
+        tr = `translate3d(${(m * (X - cx)).toFixed(1)}px,${(m * (Y - cy)).toFixed(1)}px,${(m * Z).toFixed(1)}px) rotateY(${(m * -sn * 38).toFixed(2)}deg) rotateX(${(m * 6).toFixed(2)}deg)`;
+        op = Math.min(1, P * 5, depth + L).toFixed(3);
+      }
+    } else {
+      const p = Math.min(1, Math.max(0, (vh * 1.08 - (g.top + el.offsetTop)) / (vh * .5)));
+      if (p < 1) { const e = (1 - p) ** 3; tr = `translate3d(0,${(e * 140).toFixed(1)}px,${(e * -500).toFixed(1)}px) rotateX(${(e * 18).toFixed(2)}deg)`; op = p.toFixed(3); }
     }
     const key = tr + op;
-    if (key !== f.last) { f.last = key; f.el.style.transform = tr; f.el.style.opacity = op; }
-  }
+    if (key !== f.last) { f.last = key; el.style.transform = tr; el.style.opacity = op; }
+  });
 }
 function setFilter(g) {
   [...filters.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.g === g));
@@ -853,6 +865,80 @@ function cracksFrame(dt) {
   cx2.globalAlpha = 1;
 }
 
+/* venom buttons: black symbiote strands reach for the cursor, snap into splatter when you pull away */
+const vfx = document.createElement('canvas'); vfx.className = 'venom-fx'; vfx.setAttribute('aria-hidden', 'true'); document.body.appendChild(vfx);
+const vc = vfx.getContext('2d');
+function sizeVfx() { const d = Math.min(devicePixelRatio || 1, 2); vfx.width = innerWidth * d; vfx.height = innerHeight * d; vc.setTransform(d, 0, 0, d, 0, 0); }
+sizeVfx(); addEventListener('resize', sizeVfx);
+const vbtns = [...document.querySelectorAll('.venom')].map(el => ({ el, reach: 0, hover: 0,
+  strands: Array.from({ length: 4 }, (_, i) => ({ off: (i - 1.5) * .22 + (Math.random() - .5) * .1, ph: Math.random() * 6.28, w: 3 + Math.random() * 3, len: 0, lag: .6 + Math.random() * .5 })) }));
+const drops = []; let vmx = -9999, vmy = -9999, vDirty = false;
+addEventListener('pointermove', e => { vmx = e.clientX; vmy = e.clientY; }, { passive: true });
+document.addEventListener('pointerleave', () => { vmx = vmy = -9999; });
+function splat(x, y, n, spread, vx0 = 0, vy0 = 0) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = spread * (.3 + Math.random());
+    drops.push({ x, y, vx: Math.cos(a) * v + vx0, vy: Math.sin(a) * v - spread * .3 + vy0, r: 1.2 + Math.random() * 3.2, life: 1 }); }
+}
+vbtns.forEach(b => b.el.addEventListener('pointerdown', e => splat(e.clientX, e.clientY, 26, 260)));
+function strandPath(sx, sy, ex, ey, wob, w0) {
+  const dx = ex - sx, dy = ey - sy, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 18, left = [], right = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, bend = Math.sin(u * Math.PI) * wob + Math.sin(u * 9 + wob * .05) * 2.2 * u;
+    const x = sx + dx * u + nx * bend, y = sy + dy * u + ny * bend, w = w0 * Math.pow(1 - u, .8) + .5 + (i === 0 ? w0 * .6 : 0);
+    left.push([x + nx * w, y + ny * w]); right.push([x - nx * w, y - ny * w]);
+  }
+  vc.beginPath(); vc.moveTo(left[0][0], left[0][1]);
+  for (const q of left) vc.lineTo(q[0], q[1]);
+  for (let i = right.length - 1; i >= 0; i--) vc.lineTo(right[i][0], right[i][1]);
+  vc.closePath(); vc.fill();
+}
+function venomFrame(now, dt) {
+  const t = now / 1000, H = innerHeight;
+  let active = drops.length > 0;
+  for (const b of vbtns) {
+    const r = b.el.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > H) { b.reach = 0; b.strands.forEach(s => s.len = 0); continue; }
+    const qx = Math.max(r.left, Math.min(vmx, r.right)), qy = Math.max(r.top, Math.min(vmy, r.bottom)), d = Math.hypot(vmx - qx, vmy - qy);
+    const target = d === 0 ? .25 : Math.max(0, 1 - d / 170), was = b.reach;
+    b.reach += (target - b.reach) * (1 - Math.exp(-dt * (target > b.reach ? 6 : 14)));
+    b.hover += ((d === 0 ? 1 : 0) - b.hover) * (1 - Math.exp(-dt * 8));
+    if (was > .35 && target === 0 && d > 170) {                         // pulled away: strands snap
+      b.strands.forEach(s => { if (s.len > .2) { const sx = r.left + r.width * (.5 + s.off), sy = vmy < r.top ? r.top : r.bottom;
+        for (let u = .2; u < s.len; u += .12) splat(sx + (vmx - sx) * u * .8, sy + (vmy - sy) * u * .8, 2, 90); } s.len = 0; });
+      b.reach = 0;
+    }
+    if (b.reach > .01 || b.hover > .01) active = true;
+  }
+  if (!active) { if (vDirty) { vc.clearRect(0, 0, innerWidth, H); vDirty = false; } return; }
+  vDirty = true; vc.clearRect(0, 0, innerWidth, H);
+  vc.fillStyle = '#060607'; vc.shadowColor = 'rgba(255,30,60,.9)'; vc.shadowBlur = 7;
+  for (const b of vbtns) {
+    if (b.reach < .01 && b.hover < .01) continue;
+    const r = b.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (const s of b.strands) {
+      s.len += (b.reach * s.lag - s.len) * (1 - Math.exp(-dt * 7));
+      if (s.len < .02) continue;
+      const sx = r.left + r.width * (.5 + s.off), above = vmy < cy, sy = above ? r.top + 3 : r.bottom - 3;
+      const tx = b.hover > .5 ? sx + Math.sin(t * 2 + s.ph) * 26 : vmx, ty = b.hover > .5 ? sy + (above ? -1 : 1) * (14 + Math.sin(t * 3 + s.ph) * 8) : vmy;
+      const ex = sx + (tx - sx) * s.len, ey = sy + (ty - sy) * s.len;
+      strandPath(sx, sy, ex, ey, Math.sin(t * 2.4 + s.ph) * 22 * s.len, s.w * (.6 + s.len * .6));
+      vc.beginPath(); vc.arc(ex, ey, s.w * .55 + 1, 0, 6.29); vc.fill();
+    }
+    if (b.hover > .01) {                                                // goo bubbling along the edge while hovered
+      for (let i = 0; i < 9; i++) { const u = (i + .5) / 9, top = i % 2;
+        const rad = (2 + 3 * (.5 + .5 * Math.sin(t * 4 + i * 1.7))) * b.hover;
+        vc.beginPath(); vc.arc(r.left + r.width * u, top ? r.top + 1 : r.bottom - 1, rad, 0, 6.29); vc.fill(); }
+    }
+  }
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const p = drops[i]; p.vy += 900 * dt; p.vx *= .985; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.1;
+    if (p.life <= 0 || p.y > H + 20) { drops.splice(i, 1); continue; }
+    vc.globalAlpha = Math.min(1, p.life * 1.5);
+    vc.beginPath(); vc.ellipse(p.x, p.y, p.r, p.r * (1 + Math.min(1.5, Math.abs(p.vy) / 600)), Math.atan2(p.vy, p.vx) - Math.PI / 2, 0, 6.29); vc.fill();
+  }
+  vc.globalAlpha = 1; vc.shadowBlur = 0;
+}
+
 /* ───────── hanging photo: swings with scroll speed and your pointer ───────── */
 const swing = $('#swing');
 const sw = { z: 0, vz: 0, y: 0, vy: 0, ty: 0, lastScroll: scrollY, drag: null, visible: false };
@@ -881,7 +967,7 @@ let lastT = performance.now();
 requestAnimationFrame(function loop(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   if (lenis) lenis.raf(now);
-  flyFrame(); swingFrame(dt); shatterFrame(); cracksFrame(dt);
+  flyFrame(now); swingFrame(dt); shatterFrame(); cracksFrame(dt); venomFrame(now, dt);
   requestAnimationFrame(loop);
 });
 </script>
