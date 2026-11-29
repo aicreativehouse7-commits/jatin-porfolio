@@ -1,0 +1,10 @@
+.vercel
+.DS_Store
+Icon?
+.claude/
+
+# original full-size media (the site uses the compressed copies in clips/ and image/)
+video1/
+video2/
+JATIN RAJPUT.jpeg
+aboutme.JPG
